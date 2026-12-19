@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.pgdata/
+.sites-runtime/
+coverage/
+*.log
+
+.env.*
+!.env.example
+.vercel/
+*.pem
+*.key
+.openai/

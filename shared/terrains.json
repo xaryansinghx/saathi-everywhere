@@ -1,0 +1,6 @@
+{
+  "hill_forest": {"label":"Hill and Forest","hazards":["landslide","flash_flood","forest_fire","lightning","wildlife"],"travel_modes":["foot_trail","shared_jeep","bus","ropeway"],"livelihoods":["terrace_farming","millets","forest_produce","livestock"],"scene":"ridges_mist_forest","palette":{"primary":"#1B1F4B","accent":"#E8833A","ground":"#4F7A4A"},"default_schedule":"multi_grade"},
+  "island": {"label":"Island","hazards":["cyclone","storm_surge","tsunami","high_tide","erosion"],"travel_modes":["ferry","country_boat","launch","bus"],"livelihoods":["fisheries","coconut","paddy_saline","aquaculture"],"scene":"sea_island_tide","palette":{"primary":"#0E3B5C","accent":"#F2A65A","ground":"#2F8F83"},"default_schedule":"tide_aware"},
+  "desert": {"label":"Thar Desert","hazards":["heatwave","sandstorm","drought","lightning"],"travel_modes":["bus","shared_jeep","pickup","camel_cart"],"livelihoods":["pearl_millet","guar","livestock","water_harvesting"],"scene":"dunes_star_sky","palette":{"primary":"#3B2A1A","accent":"#E0A030","ground":"#C9A66B"},"default_schedule":"early_morning_evening"}
+}
+

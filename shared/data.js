@@ -1,0 +1,523 @@
+import terrains from "./terrains.json" with { type: "json" };
+import { lessons } from "./lessons.js";
+export { terrains, lessons };
+export const sky = Object.keys(terrains);
+export const regions = [
+  "Eastern Himalayas",
+  "Eastern Ghats",
+  "Sundarbans",
+  "Andaman Islands",
+  "Western Rajasthan",
+  "Eastern Thar",
+].map((name, i) => ({
+  code: ["EH", "EG", "SU", "AN", "WR", "ET"][i],
+  name,
+  terrain: sky[i >> 1],
+  center: [
+    [27.15, 88.42],
+    [18.81, 82.71],
+    [22.1, 88.8],
+    [11.7, 92.71],
+    [26.91, 70.91],
+    [27.1, 74.2],
+  ][i],
+  language: ["hi", "or", "bn", "hi", "hi", "hi"][i],
+  stops: [
+    ["Pine Hamlet", "Valley Market", "District Hospital"],
+    ["Hill School", "Block Market", "District Hospital"],
+    ["Island Jetty", "River Crossing", "District Hospital"],
+    ["Village Wharf", "Main Jetty", "District Hospital"],
+    ["Dune Hamlet", "Water Point", "District Hospital"],
+    ["Desert School", "Town Market", "District Hospital"],
+  ][i],
+}));
+export const specialty = [
+  "General care",
+  "Maternal health",
+  "Child health",
+  "Eye care",
+  "Dental care",
+  "Skin care",
+  "Chronic care",
+  "Mental wellbeing",
+  "Elderly care",
+];
+export const mode = (r) =>
+  ({ hill_forest: "Shared jeep", island: "Ferry", desert: "Bus" })[r.terrain];
+export const facilities = regions.flatMap((r, i) =>
+  [
+    "Health sub-centre",
+    "Primary health centre",
+    "Community health centre",
+    "District hospital",
+  ].map((type, j) => ({
+    id: i * 4 + j + 1,
+    code: r.code,
+    name: r.stops[j === 3 ? 2 : Math.min(j, 1)] + (j === 3 ? "" : " · " + type),
+    type,
+    services: [
+      specialty.slice(0, 3),
+      [specialty[0], ...specialty.slice(5)],
+      specialty.slice(0, 6),
+      specialty,
+    ][j],
+    hours: [
+      "09:00–14:00",
+      "08:00–16:00",
+      "08:00–18:00",
+      "Emergency desk · 24 hours",
+    ][j],
+    travel: [12, 28, 45, 78][j],
+    via: j === 0 ? "Walk" : mode(r),
+    access: j === 0 ? "Steps at entrance" : "Ramp at main gate",
+  })),
+);
+export const schools = regions.flatMap((r, i) =>
+  ["Primary School", "Residential School", "Senior School"].map((type, j) => ({
+    id: i * 3 + j + 1,
+    name: r.stops[j % 2] + " " + type,
+    code: r.code,
+    type,
+    medium: { hi: "Hindi", or: "Odia", bn: "Bengali" }[r.language],
+    grades: [
+      [1, 5],
+      [6, 10],
+      [6, 12],
+    ][j],
+    features: [
+      "Midday meal · Ramp · Library",
+      "Hostel · Toilets · Library",
+      "Computer lab · Ramp · Library",
+    ][j],
+    via: j ? mode(r) : "Walk",
+    travel: [15, 35, 52][j],
+  })),
+);
+export const routes = regions.flatMap((r, i) =>
+  [0, 1].map((j) => ({
+    id: 2 * i + j + 1,
+    code: r.code,
+    name: r.stops[j] + " – " + r.stops[j + 1],
+    from: r.stops[j],
+    to: r.stops[j + 1],
+    via: j ? (r.terrain === "desert" ? "Shared jeep" : "Bus") : mode(r),
+    fare: j ? 25 : 15,
+    duration: j ? 40 : 28,
+    accessible: j === 1 || i % 2 === 0,
+    times: (j ? [420, 660, 1020, 1140] : [360, 600, 960, 1080]).slice(
+      0,
+      i < 2 ? 4 : 3,
+    ),
+    note: [
+      "Confirm trail and bridge access.",
+      "Check sailing and tide conditions at the jetty.",
+      "Check heat warnings and water stops.",
+    ][i >> 1],
+  })),
+);
+export const clock = (n) =>
+  String(Math.floor(n / 60)).padStart(2, "0") +
+  ":" +
+  String(n % 60).padStart(2, "0");
+export const dateStr = (offset = 0) =>
+  new Date(Date.now() + 19800000 + offset * 86400000)
+    .toISOString()
+    .slice(0, 10);
+export const alerts = [
+  "Landslide watch",
+  "Flash flood watch",
+  "Forest fire watch",
+  "Lightning advisory",
+  "High tide advisory",
+  "Cyclone watch",
+  "Storm surge watch",
+  "Heatwave advisory",
+  "Sandstorm watch",
+  "Drought advisory",
+].map((event, i) => ({
+  id: i + 1,
+  event,
+  code: ["EH", "EG", "EG", "EH", "SU", "SU", "AN", "WR", "ET", "ET"][i],
+  severity: i === 3 || i === 9 ? "Minor" : "Moderate",
+  urgency: "Expected",
+  certainty: "Possible",
+  effective: "2026-12-18T06:00:00+05:30",
+  expires: "2026-12-21T18:00:00+05:30",
+  instruction: [
+    "Check the route with local officials before using steep roads.",
+    "Check stream crossings with local officials. Stay clear of floodwater.",
+    "Report smoke to local authorities and follow evacuation instructions.",
+    "Seek shelter indoors and follow local updates.",
+    "Check current sailing notices at the jetty before travel.",
+    "Follow official shelter and sailing notices.",
+    "Confirm coastal restrictions with the local control room.",
+    "Plan outdoor trips for cooler hours.",
+    "Check visibility and official road advisories before setting out.",
+    "Check water collection notices with the village council.",
+  ][i],
+  source: "Saathi training exercise",
+  demo: true,
+}));
+export const crops = [
+  "Finger millet",
+  "Pigeon pea",
+  "Coastal paddy",
+  "Coconut",
+  "Pearl millet",
+  "Guar",
+].map((name, i) => ({
+  name,
+  terrain: sky[i >> 1],
+  days: [
+    [0, 20, 50, 110],
+    [0, 30, 65, 150],
+    [0, 21, 60, 115],
+    [0, 100, 365, 1825],
+    [0, 18, 40, 85],
+    [0, 20, 45, 100],
+  ][i],
+  tip: [
+    "Inspect terrace edges after heavy rain.",
+    "Note areas where water pools.",
+    "Record changes in irrigation water salinity.",
+    "Check young palms for storm damage.",
+    "Record rainfall before planning sowing.",
+    "Mark patches where seedlings have failed.",
+  ][i],
+}));
+export const stages = [
+  "Sowing",
+  "Early growth",
+  "Pest watch",
+  "Harvest review",
+];
+export const market = regions.flatMap((r, i) =>
+  [
+    ...crops.filter((c) => c.terrain === r.terrain).map((x) => x.name),
+    ...(i % 2 ? [] : ["Tomato"]),
+  ].map((name, j) => ({
+    code: r.code,
+    name,
+    place: r.stops[1],
+    price: [35, 74, 24, 31, 29, 53][i] + j * 5,
+    unit: name === "Coconut" ? "piece" : "kg",
+    date: "2026-12-18",
+  })),
+);
+export const services = [
+  [
+    "Residence certificate",
+    "Certificates",
+    "Do you have a local record or declaration showing where you live?",
+    "Residence evidence|Local declaration",
+    "Revenue officer",
+    14,
+  ],
+  [
+    "Income certificate",
+    "Certificates",
+    "Do you need a household income record?",
+    "Earnings statement|Household declaration",
+    "Revenue officer",
+    15,
+  ],
+  [
+    "Caste or tribe certificate",
+    "Certificates",
+    "Can you provide family or community evidence?",
+    "Community evidence|Family record",
+    "Revenue officer",
+    21,
+  ],
+  [
+    "Ration card",
+    "Food",
+    "Are you registering or updating a household?",
+    "Household list|Residence evidence",
+    "Food supply officer",
+    30,
+  ],
+  [
+    "Old age pension",
+    "Welfare",
+    "Is the applicant a senior citizen?",
+    "Age evidence|Residence evidence",
+    "Social welfare desk",
+    30,
+  ],
+  [
+    "Rural job card",
+    "Work",
+    "Is an adult in your rural household seeking manual work?",
+    "Household list|Adult photographs",
+    "Gram panchayat secretary",
+    15,
+  ],
+  [
+    "Forest rights claim",
+    "Land",
+    "Is there a forest use or occupation claim?",
+    "Use history|Community evidence|Sketch map",
+    "Gram Sabha forest rights committee",
+    60,
+  ],
+  [
+    "Land record copy",
+    "Land",
+    "Can you identify the land parcel at the office?",
+    "Parcel description|Previous extract if available",
+    "Land records desk",
+    7,
+  ],
+  [
+    "Birth registration",
+    "Registration",
+    "Are you reporting a birth?",
+    "Birth report|Parent declaration",
+    "Local registrar",
+    7,
+  ],
+  [
+    "Death registration",
+    "Registration",
+    "Are you reporting a death?",
+    "Death report|Informant declaration",
+    "Local registrar",
+    7,
+  ],
+  [
+    "Identity record correction",
+    "Registration",
+    "Is there an error in an existing record?",
+    "Existing document|Proof of correction",
+    "Authorised service centre",
+    21,
+  ],
+  [
+    "Basic bank account",
+    "Welfare",
+    "Do you need information on account opening?",
+    "Original proof of identity|Residence evidence",
+    "Bank help desk",
+    7,
+  ],
+  [
+    "Electricity connection",
+    "Utilities",
+    "Can you show occupancy or owner consent?",
+    "Occupancy proof|Site sketch",
+    "Electricity service desk",
+    30,
+  ],
+  [
+    "Water connection",
+    "Utilities",
+    "Is the property within the supply area?",
+    "Occupancy proof|Supply request",
+    "Water board desk",
+    30,
+  ],
+  [
+    "School admission",
+    "Education",
+    "Is a learner joining this term?",
+    "Age evidence|Previous report if available",
+    "School head",
+    10,
+  ],
+  [
+    "Hostel admission",
+    "Education",
+    "Is the learner enrolled in school?",
+    "School letter|Travel details",
+    "Hostel warden",
+    21,
+  ],
+  [
+    "Forest produce permit",
+    "Land",
+    "Do you collect local forest produce?",
+    "Collection details|Village declaration",
+    "Forest range desk",
+    14,
+  ],
+  [
+    "Water tanker request",
+    "Utilities",
+    "Is the normal water supply disrupted?",
+    "Village request|Supply log",
+    "Block water office",
+    2,
+  ],
+  [
+    "Disaster relief request",
+    "Welfare",
+    "Has an event caused damage to your household?",
+    "Loss inventory|Local assessment",
+    "Block relief officer",
+    21,
+  ],
+  [
+    "Disability certificate",
+    "Welfare",
+    "Do you need a disability assessment?",
+    "Available medical reports|Photograph",
+    "District medical board",
+    30,
+  ],
+].map(([name, category, question, docs, office, days], i) => ({
+  id: i + 1,
+  name,
+  category,
+  question,
+  docs: docs.split("|"),
+  office,
+  days,
+  fee: "Confirm at the desk before paying",
+  steps: [
+    "Ask for the current form at the " + office + ".",
+    "Show the required records in person.",
+    "Keep a dated receipt and check the status.",
+  ],
+}));
+export const schemes = [
+  "School scholarship",
+  "Hostel support",
+  "Secondary school travel",
+  "Learning materials",
+  "Crop insurance",
+  "Farm inputs",
+  "Farmer support",
+  "Livestock support",
+  "Maternity support",
+  "Health coverage",
+  "Assistive devices",
+  "Accessible travel",
+].map((name, i) => ({
+  name,
+  id: i + 1,
+  domain: ["learn", "farm", "health", "mobility"][
+    i < 4 ? 0 : i < 8 ? 1 : i < 10 ? 2 : 3
+  ],
+  ask: [
+    "Enrolled in school",
+    "Needs residential schooling",
+    "Travels to secondary school",
+    "Needs textbooks",
+    "Cultivates a crop",
+    "Planning a sowing season",
+    "Works on a farm",
+    "Keeps livestock",
+    "Expecting a child",
+    "Needs a coverage check",
+    "Needs an assistive device",
+    "Needs travel assistance",
+  ][i],
+  office: [
+    "School office",
+    "Agriculture extension desk",
+    "Health centre",
+    "District welfare office",
+  ][i < 4 ? 0 : i < 8 ? 1 : i < 10 ? 2 : 3],
+}));
+export const aid = [
+  [
+    "Snake bite",
+    "Keep the person still. Remove tight jewellery. Do not cut the wound or tie a tourniquet.",
+    "https://www.who.int/teams/control-of-neglected-tropical-diseases/snakebite-envenoming/treatment",
+  ],
+  [
+    "Heavy bleeding",
+    "Apply firm direct pressure to an external bleeding wound with a clean cloth. Follow emergency instructions.",
+    "https://www.redcross.org.uk/first-aid/learn-first-aid/bleeding-heavily",
+  ],
+  [
+    "Burn",
+    "For a thermal burn use cool running water for at least 20 minutes. Do not apply ice.",
+    "https://www.redcross.org.uk/first-aid/learn-first-aid/burns",
+  ],
+  [
+    "Heat stroke",
+    "Move to shade if safe and start cooling with cool water while waiting for emergency help.",
+    "https://www.redcross.org/take-a-class/resources/learn-first-aid/heat-stroke",
+  ],
+  [
+    "Choking",
+    "If the adult can cough, encourage coughing. If unable to breathe or speak, get emergency help immediately.",
+    "https://www.redcross.org.uk/first-aid/learn-first-aid/choking",
+  ],
+  [
+    "Drowning",
+    "Call emergency services immediately. Ask for water rescue and follow the dispatcher’s instructions.",
+    "https://112.gov.in/",
+  ],
+];
+export const knowledge = [
+  ...services.map((s) => [
+    "civic",
+    s.name,
+    s.steps[0] + " Bring " + s.docs.join(" and ") + ".",
+    "https://services.india.gov.in/",
+  ]),
+  ...schemes.map((s) => [
+    s.domain,
+    s.name,
+    "Ask the " + s.office + " for current eligibility and dates.",
+    "https://www.myscheme.gov.in/",
+  ]),
+  ...aid.map((a) => ["health", ...a]),
+  ...alerts.map((a) => [
+    "alerts",
+    a.event,
+    a.instruction,
+    "https://sachet.ndma.gov.in/",
+  ]),
+  ...crops.map((c) => [
+    "farm",
+    c.name,
+    c.tip + " Confirm the local calendar with an extension officer.",
+    "https://icar.gov.in/",
+  ]),
+  ...[
+    "Leaf spots",
+    "Dry leaf edges",
+    "Insect damage",
+    "Animal care",
+    "Waterlogging",
+    "Wilting",
+  ].map((t, i) => [
+    "farm",
+    t,
+    [
+      "Record which leaves have spots and when you first saw them.",
+      "Compare affected and unaffected rows. Record recent watering.",
+      "Look under leaves and record where damage is visible.",
+      "Record visible changes and ask a veterinary worker to inspect the animal.",
+      "Mark standing water and check the affected area with an extension worker.",
+      "Record the time of day and soil moisture. Ask an extension worker to inspect.",
+    ][i],
+    "https://icar.gov.in/",
+  ]),
+].map(([domain, title, body, source_url], i) => ({
+  id: i + 1,
+  domain,
+  title,
+  body,
+  source_url,
+  source_name: "Saathi guide · " + new URL(source_url).hostname,
+  last_verified: "2026-12-19",
+}));
+export const seed = {
+  regions,
+  schools,
+  lessons,
+  facilities,
+  routes,
+  alerts,
+  crops,
+  market,
+  services,
+  schemes,
+  knowledge,
+  terrains,
+};
