@@ -24,14 +24,24 @@ export const postgres =
 export function createApp(db, dev = false) {
   const app = express();
   if (process.env.RENDER === "true") app.set("trust proxy", 1);
+  let lastIssue;
   app.get("/healthz", async (_req, res) => {
     try {
       if (db) {
         const rows = await postgres(db)("SELECT 1 FROM regions LIMIT 1");
         if (!rows.length) throw new Error("Reference data is missing");
       }
+      lastIssue = undefined;
       res.status(200).json({ ok: true, sync: !!db });
-    } catch {
+    } catch (error) {
+      const reason = /^[A-Z0-9_]{3,55}$/.test(error?.code || "")
+        ? error.code
+        : /timeout/i.test(error?.message)
+          ? "TIMEOUT"
+          : "UNAVAILABLE";
+      if (lastIssue !== reason)
+        console.error("Database health check failed", reason);
+      lastIssue = reason;
       res.status(503).json({ ok: false });
     }
   });
