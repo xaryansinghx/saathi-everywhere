@@ -26,7 +26,10 @@ export function createApp(db, dev = false) {
   if (process.env.RENDER === "true") app.set("trust proxy", 1);
   app.get("/healthz", async (_req, res) => {
     try {
-      if (db) await postgres(db)("SELECT 1 FROM regions LIMIT 1");
+      if (db) {
+        const rows = await postgres(db)("SELECT 1 FROM regions LIMIT 1");
+        if (!rows.length) throw new Error("Reference data is missing");
+      }
       res.status(200).json({ ok: true, sync: !!db });
     } catch {
       res.status(503).json({ ok: false });

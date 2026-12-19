@@ -1,19 +1,21 @@
 DO $$ DECLARE t TEXT; BEGIN
 FOREACH t IN ARRAY ARRAY['members','plots','farm_diary','appointment_requests','safety_plans','safety_checkins','tracked_applications','grievances','escalations','feedback','sync_events'] LOOP
  EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',t);
- EXECUTE format('CREATE POLICY own_%I ON %I USING (household_id = nullif(current_setting(''app.household_id'',true),'''')::uuid)', t,t);
+ EXECUTE format('CREATE POLICY own_%I ON %I USING (household_id = (SELECT nullif(current_setting(''app.household_id'',true),'''')::uuid))', t,t);
 END LOOP; END $$;
 ALTER TABLE households ENABLE ROW LEVEL SECURITY;
-CREATE POLICY own_house ON households USING (id=nullif(current_setting('app.household_id',true),'')::uuid);
+CREATE POLICY own_house ON households USING (id=(SELECT nullif(current_setting('app.household_id',true),'')::uuid));
 ALTER TABLE mastery ENABLE ROW LEVEL SECURITY;
 CREATE POLICY own_mastery ON mastery USING(member_id IN (SELECT id FROM members));
 ALTER TABLE learning_events ENABLE ROW LEVEL SECURITY;
 CREATE POLICY own_learning ON learning_events USING(member_id IN (SELECT id FROM members));
 ALTER TABLE classes ENABLE ROW LEVEL SECURITY;
-CREATE POLICY teacher ON classes USING(teacher_id=nullif(current_setting('app.staff_id',true),'')::uuid);
+CREATE POLICY teacher ON classes USING(teacher_id=(SELECT nullif(current_setting('app.staff_id',true),'')::uuid));
 ALTER TABLE attendance ENABLE ROW LEVEL SECURITY;
-CREATE POLICY teacher_attendance ON attendance USING(class_id IN (SELECT id FROM classes));
-CREATE POLICY family_attendance ON attendance FOR SELECT USING(member_id IN (SELECT id FROM members));
+CREATE POLICY read_attendance ON attendance FOR SELECT USING(class_id IN (SELECT id FROM classes) OR member_id IN (SELECT id FROM members));
+CREATE POLICY add_attendance ON attendance FOR INSERT WITH CHECK(class_id IN (SELECT id FROM classes));
+CREATE POLICY edit_attendance ON attendance FOR UPDATE USING(class_id IN (SELECT id FROM classes)) WITH CHECK(class_id IN (SELECT id FROM classes));
+CREATE POLICY remove_attendance ON attendance FOR DELETE USING(class_id IN (SELECT id FROM classes));
 ALTER TABLE class_members ENABLE ROW LEVEL SECURITY;
 CREATE POLICY teach_members ON class_members USING(class_id IN (SELECT id FROM classes));
 ALTER TABLE assignments ENABLE ROW LEVEL SECURITY;
