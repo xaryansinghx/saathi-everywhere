@@ -1,5 +1,12 @@
 import { expect, it, afterAll, beforeAll } from "vitest";
-import { database, migrate, populate } from "../server/db/run.js";
+import { Client } from "pg";
+import { X509Certificate } from "node:crypto";
+import {
+  connectionForPostgres,
+  database,
+  migrate,
+  populate,
+} from "../server/db/run.js";
 import { createApp, postgres } from "../server/index.js";
 import request from "supertest";
 import { alerts, seed } from "../shared/data.js";
@@ -261,4 +268,21 @@ it("accepts the configured browser origin and rejects unrelated origins", async 
     if (previous === undefined) delete process.env.APP_ORIGIN;
     else process.env.APP_ORIGIN = previous;
   }
+});
+
+it("uses the official Supabase CA with hostname verification for pooler connections", () => {
+  const input =
+    "postgresql://saathi.example@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?sslmode=disable";
+  const connectionString = connectionForPostgres(input);
+  expect(new URL(connectionString).searchParams.get("sslmode")).toBe(
+    "verify-full",
+  );
+  const { ssl } = new Client({ connectionString }).connectionParameters;
+  expect(ssl.rejectUnauthorized).not.toBe(false);
+  expect(ssl.checkServerIdentity).toBeUndefined();
+  expect(new X509Certificate(ssl.ca).fingerprint256).toBe(
+    "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA",
+  );
+  const local = "postgresql://localhost:5432/saathi";
+  expect(connectionForPostgres(local)).toBe(local);
 });

@@ -2,6 +2,16 @@ import "dotenv/config";
 import { readFileSync } from "node:fs";
 import { seed as s, clock } from "../../shared/data.js";
 import { fileURLToPath } from "node:url";
+export function connectionForPostgres(connectionString) {
+  const url = new URL(connectionString);
+  if (!url.hostname.endsWith(".pooler.supabase.com")) return connectionString;
+  url.searchParams.set("sslmode", "verify-full");
+  url.searchParams.set(
+    "sslrootcert",
+    fileURLToPath(new URL("./supabase-root-2021.crt", import.meta.url)),
+  );
+  return url.href;
+}
 export async function database(
   connectionString = process.env.DATABASE_URL,
   dir = ".pgdata",
@@ -9,12 +19,14 @@ export async function database(
   if (connectionString) {
     const { Pool } = await import("pg");
     const pool = new Pool({
-      connectionString,
+      connectionString: connectionForPostgres(connectionString),
       max: 4,
       idleTimeoutMillis: 20000,
       connectionTimeoutMillis: 10000,
     });
-    pool.on("error", () => console.error("Database connection was interrupted"));
+    pool.on("error", () =>
+      console.error("Database connection was interrupted"),
+    );
     return {
       query: (...args) => pool.query(...args),
       exec: (sql) => pool.query(sql),

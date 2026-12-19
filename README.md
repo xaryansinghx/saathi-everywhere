@@ -36,6 +36,8 @@ The repository root contains the Vite frontend, the Express API and the PostgreS
 4. Verify the API destination in `vercel.json` matches your provisioned Render URL before import. Import the same repository into Vercel from the root. The project builds with `npm run build:web` and serves `dist/client`. The /api rewrite forwards requests to Render on the same browser origin. The last rewrite supports direct links to app screens.
 5. Check Render /healthz and the frontend /api/health. Both should report ok and sync when PostgreSQL is connected. Reload /learn, /chat and /services directly to check single-page routing. Test optional sync with a disposable practice household, then erase it from the application.
 
+For a Supabase shared pooler, the server uses `verify-full` and the [Supabase Root 2021 public certificate](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt) from the database dashboard. Refresh `server/db/supabase-root-2021.crt` if Supabase rotates this certificate or before its April 2031 expiry.
+
 ## Other deployment targets and configuration
 
 The managed site uses a bundled Cloudflare Worker with the same application handler and a D1 DB binding. The Worker serves the exact generated browser files. The managed deployment applies the SQLite migration in drizzle. On this target, scoped queries provide session isolation. The PostgreSQL schema and RLS tests apply to the Express target.
