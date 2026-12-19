@@ -36,7 +36,7 @@ function Preferences() {
     </>
   );
 }
-function Setup() {
+function Setup({ cloud }) {
   const { d, t, patch, toast, idx } = useApp(),
     nav = useNavigate(),
     [members, edit] = useState(
@@ -52,7 +52,10 @@ function Setup() {
     edit(members.map((x, j) => (i === j ? { ...x, [k]: v } : x)));
   }
   const text =
-    "Saathi uses this device to store household preferences and activities. Anyone with device access may see them. Use nicknames. Optional sync saves selected activities to your private app account. It never contacts a public service.";
+    "Saathi saves your preferences and activities on this device. Anyone with access to it may see them. Use nicknames." +
+    (cloud
+      ? " Optional sync saves selected activities to your private app account. It never contacts a public service."
+      : " Cloud sync is unavailable. New activity stays on this device.");
   return (
     <Page
       title={t[18]}
@@ -137,7 +140,7 @@ function Setup() {
         <Toggle value={ok} onChange={agree}>
           I agree to save this household on the device.
         </Toggle>
-        {idx === 0 && (
+        {idx === 0 && (cloud || d.sync) && (
           <Toggle value={sync} onChange={request}>
             Sync new activity records, including visit requests, to the private
             app.
@@ -236,14 +239,18 @@ export default function Account() {
     { d, r, patch, t, toast, bytes, idx, pending, sync, install, setInstall } =
       useApp(),
     [erase, confirm] = useState(false),
-    [ai, setAi] = useState(false);
+    [ai, setAi] = useState(false),
+    [cloud, setCloud] = useState(false);
   useEffect(() => {
     fetch("/api/health")
       .then((r) => r.json())
-      .then((x) => setAi(x.ai))
+      .then((x) => {
+        setAi(!!x.ai);
+        setCloud(x.ok === true && x.sync === true);
+      })
       .catch(() => {});
   }, []);
-  if (page === "/start") return <Setup />;
+  if (page === "/start") return <Setup cloud={cloud} />;
   if (page === "/mitra") return <Mitra />;
   if (page === "/safety")
     return (
@@ -403,11 +410,13 @@ export default function Account() {
         </Group>
         <Group title="Data controls">
           <p>
-            {d.sync
-              ? "Sync enabled · " + pending.length + " queued activities"
-              : "Device only · activity sync off"}
+            {!cloud
+              ? "Cloud sync is unavailable. New activity stays on this device."
+              : d.sync
+                ? "Sync enabled · " + pending.length + " queued activities"
+                : "Device only · activity sync off"}
           </p>
-          {d.sync && (
+          {cloud && d.sync && (
             <button
               onClick={() => {
                 sync();
